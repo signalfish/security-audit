@@ -76,6 +76,35 @@ class Toolchain(SkillTestCase):
         version = version_file.read_text(encoding="utf-8").strip()
         self.assertRegex(version, r"^\d+\.\d+\.\d+$")
 
+    def test_no_shipped_workflow_pastes_caller_input_into_a_shell_script(self):
+        """The SARIF upload template once wrote `${{ inputs.run_date }}` straight into a
+        `run:` script. GitHub substitutes an expression before bash parses the script,
+        so a crafted input ran as code -- in a template this skill tells people to copy
+        into their own repositories. Caller-controlled values (inputs, event payloads,
+        head refs) must reach a script through `env:` and be quoted there."""
+        risky = re.compile(r"\$\{\{\s*(inputs\.|github\.event\.|github\.head_ref)")
+        workflows = sorted((SKILL_DIR / "assets").glob("*.yml"))
+        self.assertTrue(any("on:" in w.read_text(encoding="utf-8") for w in workflows),
+                        "no workflow template found under assets/; the check would pass "
+                        "vacuously")
+        for wf in workflows:
+            in_run = False
+            run_indent = 0
+            for n, line in enumerate(wf.read_text(encoding="utf-8").splitlines(), 1):
+                indent = len(line) - len(line.lstrip())
+                stripped = line.strip()
+                if in_run and stripped and indent <= run_indent:
+                    in_run = False
+                if re.match(r"-?\s*run:", stripped):
+                    in_run, run_indent = True, indent
+                    body = stripped.split("run:", 1)[1]
+                else:
+                    body = line if in_run else ""
+                with self.subTest(workflow=wf.name, line=n):
+                    self.assertIsNone(risky.search(body),
+                                      f"{wf.name}:{n} pastes caller input into a shell "
+                                      f"script: {stripped}")
+
     def test_the_suite_is_pointed_at_a_real_skill_directory(self):
         """A guard on the harness itself. If SKILL_DIR resolved to something that merely
         looks plausible, every test above would pass against the wrong tree -- or worse,
