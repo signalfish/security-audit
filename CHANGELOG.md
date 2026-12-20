@@ -8,6 +8,15 @@ Two real runs against a production web application produced almost all of it. Ru
 
 ---
 
+## Unreleased
+
+- **The SARIF upload template ran its `run_date` input as code.** It pasted
+  `${{ inputs.run_date }}` into a shell script, and GitHub substitutes an expression before bash
+  parses the script. Only someone with write access could trigger it, but it is a template this
+  skill tells people to copy. The input now arrives as an environment variable and must be
+  `YYYY-MM-DD`. A test refuses any shipped workflow that pastes caller input into a `run:` script.
+- `SECURITY.md` and `CONTRIBUTING.md` added for the public repository.
+
 ## 2.9.2 — 2026-12-19
 
 - **The `cnsa2` profile credited three things CNSA 2.0 rejects.** It was written from secondary

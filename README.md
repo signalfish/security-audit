@@ -152,6 +152,9 @@ much of what a security review is for.
 
 ## Contributing
 
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately, as described in
+[SECURITY.md](SECURITY.md).
+
 `bash tests/run_tests.sh` before pushing. Every test names the failure it protects against; add
 that line when you add a test. If you relax a rule, read `CHANGELOG.md` first — each one is there
 because something specific went wrong, and the entry says what.
