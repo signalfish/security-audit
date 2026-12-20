@@ -1,0 +1,78 @@
+name: tests
+
+# The skill's scripts are what a review's correctness rests on: the validator that
+# refuses to publish bad evidence, the delta that decides what counts as fixed, the
+# planner that decides what gets reviewed at all. They have no dependencies and no
+# build, so this workflow is the only thing standing between a syntax error and a
+# failed review on somebody's machine.
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+# Empty unless a repository variable of that name is set, and support.py treats an
+# empty value as unset -- so by default the suite finds the skill itself (vendored
+# under skill/, or this repository being the skill), and a checkout that keeps it
+# somewhere else can say so without editing this file.
+env:
+  SKILL_DIR: ${{ vars.SKILL_DIR }}
+
+jobs:
+  tests:
+    name: python ${{ matrix.python-version }}
+    # Pinned, not ubuntu-latest: when ubuntu-latest moved to 26.04, setup-python had no
+    # 3.9 build for it ("The version '3.9' ... was not found for Ubuntu 26.04") and the
+    # 3.9 job failed before running a single test. 24.04 still carries 3.9.
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.9 is the floor the skill claims, and this matrix is what makes that a
+        # checked fact rather than a sentence in the README -- a 3.10-only construct
+        # compiles fine on a maintainer's laptop and fails on a WSL install shipping
+        # the distribution Python. 3.12 catches the other direction: a deprecation
+        # that has become an error.
+        python-version: ["3.9", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      # No dependency step, deliberately. The skill installs nothing, and its YAML
+      # files are read by a built-in fallback parser precisely so that it does not
+      # have to -- a `pip install pyyaml` here would test a configuration that no
+      # user has.
+      - name: Locate the skill
+        run: python3 tests/support.py
+
+      - name: Run the suite
+        run: bash tests/run_tests.sh
+
+  shellcheck:
+    name: shellcheck (advisory)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: shellcheck
+        run: |
+          if ! command -v shellcheck >/dev/null 2>&1; then
+            echo "::notice::shellcheck is not installed on this runner; skipping."
+            exit 0
+          fi
+          shellcheck --version
+          mapfile -t files < <(find . -name '*.sh' -not -path './.git/*' | sort)
+          echo "Checking ${#files[@]} script(s):"
+          printf '  %s\n' "${files[@]}"
+          if shellcheck "${files[@]}"; then
+            echo "::notice::shellcheck clean"
+          else
+            echo "::warning::shellcheck raised findings above. Advisory - not blocking."
+          fi

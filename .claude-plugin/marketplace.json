@@ -1,0 +1,21 @@
+{
+  "name": "mattpalmer-security",
+  "owner": {
+    "name": "Matt Palmer"
+  },
+  "metadata": {
+    "description": "Application security tooling for Claude Code.",
+    "pluginRoot": "./plugins"
+  },
+  "plugins": [
+    {
+      "name": "security-audit",
+      "source": "./plugins/security-audit",
+      "version": "2.9.2",
+      "description": "Deep, standards-mapped security audit of an application codebase against OWASP Top 10:2025, ASVS 5.0 Level 2, the OWASP LLM Top 10:2026 and MASVS. Produces evidence-backed findings verified against the source tree, CVSS v4.0 banding, a risk-prioritised action plan, and durable artifacts that later runs compare against.",
+      "author": {
+        "name": "Matt Palmer"
+      }
+    }
+  ]
+}

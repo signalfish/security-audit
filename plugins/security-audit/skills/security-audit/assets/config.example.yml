@@ -1,0 +1,137 @@
+# Security review repository configuration
+#
+# Lives at security-audit/config.yml, beside waivers.yml, and is committed to the
+# repository. It records per-repo settings that must survive between runs and be
+# visible to everyone who works on the codebase.
+#
+# The review is read-only by default and this file is what changes that. Linear
+# integration is OFF unless linear.enabled is true, and even then the orchestrator
+# must confirm with the operator in the session before any issue is created or
+# updated. Two gates, because a review that files tickets automatically stops being
+# something you can run on a hunch.
+#
+# See references/linear-integration.md for the deduplication protocol.
+#
+# Parsed with PyYAML when available and with a small built-in parser otherwise, so
+# keep the structure flat: a top-level key per area, one level of plain key/value
+# pairs beneath it.
+
+version: 1
+
+scope:
+  # Paths excluded from READING. An entry ending in / means that directory and
+  # everything beneath it; anything else is matched against the file name. The
+  # exclusion means one thing only: a unit does not pull those contents into a
+  # context window.
+  #
+  # It is NOT an analysis exclusion, and the difference is the whole point of the
+  # key. A lockfile is excluded from reading -- transcribing 12,000 resolved
+  # packages buys nothing -- and stays fully in analysis scope: assessed by
+  # osv-scanner and trivy where they are installed, and by the manifest plus
+  # targeted greps where they are not. A unit that concluded "no lockfile exists"
+  # because it was told not to read one would be a serious regression, and this
+  # key is the obvious way to introduce it. Existence, size, path and a targeted
+  # grep -c of an excluded file all remain available and are how the questions
+  # about it get answered. See references/orchestration.md, "Read scope versus
+  # analysis scope".
+  #
+  # security-audit/ is the audit's own output, and it is excluded by default
+  # because it is the one path guaranteed to be about the code rather than to be
+  # the code. A repository that commits its reviews gains roughly 1.9 MB across
+  # 48 files per run, every one of them quoting the code under review: a unit
+  # that reads it rediscovers last run's findings as this run's, and a secret
+  # scanner reports the redacted example credentials in it. The supported way to
+  # consult a previous run is compare_runs.py, which is what the delta is for.
+  #
+  # Inline list form, on one line, so the built-in parser reads it the same way
+  # PyYAML does -- the fallback parser in linear_payloads.py is line-based and
+  # sees only the first line of a multi-line value.
+  exclude_paths: [security-audit/, node_modules/, vendor/, dist/, build/]
+
+  # Common per-repository additions. Add them to the line above rather than as a
+  # second key: .venv/ target/ .next/ coverage/ __pycache__/ *.min.js *.map
+  #
+  # Do not exclude a path merely because it is large. Generated code that ships
+  # to a browser is still shipped code, and a vendored tree is the supply chain
+  # itself. Exclude either from reading only where a scanner covers it or a unit
+  # names it in 06-coverage-and-limitations.md.
+  #
+  # This list governs what UNITS read. It does not change what the scanners walk:
+  # detect_tools.sh excludes security-audit/ from semgrep, gitleaks, trufflehog,
+  # trivy and checkov by path, always, and excludes nothing else.
+
+linear:
+  # Nothing is filed unless this is true. Deleting the whole linear block has the
+  # same effect as setting it to false.
+  enabled: false
+
+  # Team key or name that new issues are created in. Required -- save_issue cannot
+  # create an issue without one. Use list_teams to find the exact value.
+  team: "Platform"
+
+  # Optional. Issues are attached to this project when set. Omit or leave empty to
+  # file them against the team only.
+  project: "Security Hardening"
+
+  # Optional, defaults to security-audit. Every issue receives three labels derived
+  # from it: <prefix>, <prefix>/<band> and <prefix>/<category-code>, for example
+  # security-audit, security-audit/P0 and security-audit/a01. Change it only if
+  # the name collides with an existing label scheme in the workspace, and change it
+  # before the first run -- changing it later strands the labels already applied.
+  label_prefix: security-audit
+
+  # Optional. Labels applied to every issue in addition to the three derived above,
+  # for a convention the repository already relies on -- a repo or ownership label
+  # that saved views filter on. Without it the derived labels are the only ones
+  # applied, and an issue that a view selects by that label never appears in it.
+  # Inline list form only, so the built-in parser reads it the same way PyYAML does.
+  extra_labels: [web-app]
+
+connectors:
+  # Connectors this repository's audit cannot run without. Before any review work the
+  # orchestrator searches for each one's tools (including deferred ones) and makes one
+  # read-only call; if a connector is not connected or is signed out, the run STOPS
+  # and says which. Names are matched against tool names, e.g. cloudflare, linear,
+  # railway. Linear is added automatically when linear.enabled is true.
+  #
+  # Leave empty when the audit needs nothing beyond the repository. List a connector
+  # only when its absence would make a finding wrong rather than merely thinner --
+  # on 2026-10-15 the BYO-CISO run could not read the Cloudflare rules that decide
+  # whether two of its findings were as severe as stated.
+  # Inline list form only, so the built-in parser reads it the same way PyYAML does.
+  required: []
+
+publish:
+  # Where the results go at the end of a run (SKILL.md, Step 11).
+  #   pull-request  commit the run directory to a new branch and open a draft PR (default)
+  #   branch        commit and push the branch, open no PR
+  #   off           leave the results on disk only
+  # A PUBLIC repository is never pushed to, whatever this says: the report lists every
+  # unfixed weakness with file and line. tool-output/ is never committed, because the
+  # secret scanners' raw reports contain the secrets they found.
+  github: pull-request
+
+crypto:
+  # The post-quantum baseline the cryptography review classifies algorithms against
+  # (references/post-quantum.md). Read by crypto_inventory.py.
+  #   nist   NIST FIPS 203/204/205 and NIST IR 8547 (default). AES-128 and SHA-256
+  #          are acceptable; RSA, elliptic-curve and Diffie-Hellman key exchange and
+  #          signatures are quantum-vulnerable.
+  #   cnsa2  NSA CNSA 2.0, for US national security systems or a deliberate decision
+  #          to adopt it. Also reports AES-128/192, SHA-256, SHA-3, ML-KEM-512/768,
+  #          ML-DSA-44/65, SLH-DSA, HSS, XMSS^MT and hybrids NSA has not named for
+  #          the protocol as below-profile (CNSA 2.0 FAQ Ver. 2.2, Oct 2026).
+  # An unrecognised value stops the inventory rather than falling back to nist.
+  profile: nist
+
+# Bands are not configured here. The default is P0 and P1, set at the command line
+# with --bands, because widening the scope should be a deliberate decision for one
+# run rather than a standing setting. Filing P2 and P3 as tickets buries the urgent
+# findings and trains people to ignore the label.
+
+# Future settings belong under their own top-level key, following the same shape.
+# Nothing below is read yet; the keys are reserved so that the file has an obvious
+# place to grow.
+#
+# reporting:
+#   owner: security-lead@example.com

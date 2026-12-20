@@ -1,0 +1,40 @@
+{
+  "_note": "A findings.json as skill 1.2.0 wrote them: ONE confidence field, no scoring_basis. Committed verbatim because back-compat is a claim about bytes that already exist on disk in somebody's repository, not about a shape this suite can invent. Copy it and it stops testing what it was written to test.",
+  "schema_version": "1.0",
+  "generated": "2026-05-30T11:00:00Z",
+  "findings": [
+    {
+      "id": "F-001",
+      "fingerprint": "a01|src/handlers.py|get_user|missing-object-ownership-check",
+      "title": "User detail handler returns any caller's record",
+      "category": "A01:2025 Broken Access Control",
+      "asvs": {"chapter": "V8", "chapter_name": "Authorization", "requirement_id": null, "id_verified": false},
+      "cwe": "CWE-639",
+      "cwe_verified": true,
+      "confidence": "High",
+      "confidence_reason": "Route handler read and traced; the fetch is keyed on the request argument alone.",
+      "depends_on_hypotheses": [],
+      "description": "The handler fetches the row keyed by the id in the query string and returns it to the caller.",
+      "exploit_path": "An authenticated caller edits the id in the URL and reads another account.",
+      "exploit_path_constructible": true,
+      "impact": "Any authenticated caller reads any other caller's record.",
+      "cvss_v4": {"vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N", "base_score": 8.7, "reasoning": "Network reachable, low privilege, high confidentiality impact."},
+      "epss": null,
+      "context": {"reachability": "authenticated", "exposure": "internet", "data_sensitivity": "high", "compensating_controls": "none identified"},
+      "band": "P1",
+      "band_justification": "Any authenticated caller reads any record, and the handler is the only reader.",
+      "root_cause_id": "missing-authorisation-layer",
+      "remediation": "Filter the fetch by the caller id resolved from the session, the way check_rate_limit resolves it.",
+      "fix_effort": "S",
+      "verification": "Request another account's id and expect a 403.",
+      "evidence": [
+        {"path": "src/handlers.py", "start_line": 11, "end_line": 13, "symbol": "get_user", "note": "fetch keyed on request input, no ownership predicate"}
+      ]
+    }
+  ],
+  "sound_controls": [
+    {"area": "V7 Session Management", "note": "Rotation on privilege change is implemented."}
+  ],
+  "unverified_hypotheses": [],
+  "withdrawn": []
+}

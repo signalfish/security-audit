@@ -1,0 +1,43 @@
+# Security review waivers
+#
+# Findings matched by an unexpired waiver are suppressed from the priority bands and
+# listed separately. They are NOT deleted -- they remain in findings.json and the CSVs
+# with waived: true, so an auditor can see exactly what was accepted and by whom.
+#
+# expires_on is MANDATORY. A waiver without one is rejected; an expired waiver is
+# treated as absent and the finding reappears at full priority. This is deliberate:
+# an accepted risk with no expiry is a forgotten risk, and a pile of permanent
+# suppressions destroys the value of a recurring review. 6-12 months is a reasonable
+# default; anything longer should be justified in the reason.
+#
+# fingerprint format: <category-code>|<path>|<symbol>|<weakness-slug>
+# Copy it verbatim from findings.json -- it must match exactly.
+
+version: 1
+
+waivers: []
+
+# Example:
+#
+# waivers:
+#   - id: W-001
+#     fingerprint: "a02|infra/nginx.conf|module|missing-hsts-preload"
+#     reason: >
+#       Domain is not yet eligible for the preload list; HSTS is set with a
+#       one-year max-age and includeSubDomains. Preload submission tracked in
+#       PLAT-412.
+#     accepted_by: security-lead@example.com
+#     accepted_on: 2026-08-19
+#     expires_on: 2027-02-19
+#     band_at_acceptance: P3
+#
+#   - id: W-002
+#     fingerprint: "a03|package-lock.json|module|transitive-cve-unreachable"
+#     reason: >
+#       CVE-2026-XXXXX in a transitive dependency. The vulnerable function is not
+#       reachable from this application -- confirmed by call-graph analysis on
+#       2026-08-19. Upstream fix expected in the next minor release.
+#     accepted_by: security-lead@example.com
+#     accepted_on: 2026-08-19
+#     expires_on: 2026-11-19
+#     band_at_acceptance: P2

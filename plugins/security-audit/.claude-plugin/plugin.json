@@ -1,0 +1,17 @@
+{
+  "name": "security-audit",
+  "version": "2.9.2",
+  "description": "Deep, standards-mapped security audit of an application codebase. Bundles the audit skill and the three tiered subagents it dispatches.",
+  "author": {
+    "name": "Matt Palmer"
+  },
+  "keywords": [
+    "security",
+    "appsec",
+    "owasp",
+    "asvs",
+    "audit",
+    "sarif"
+  ],
+  "license": "MIT"
+}

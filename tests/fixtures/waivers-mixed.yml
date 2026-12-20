@@ -1,0 +1,21 @@
+version: 1
+waivers:
+  - id: W-001
+    fingerprint: "a02|infra/policy.sql|module|missing-column-grant"
+    reason: Accepted until the column grant migration ships.
+    accepted_by: security-lead@example.com
+    accepted_on: 2026-08-19
+    expires_on: 2099-02-19
+    band_at_acceptance: P3
+  - id: W-002
+    fingerprint: "a01|src/handlers.py|get_user|missing-object-ownership-check"
+    reason: Was accepted for one release only.
+    accepted_by: security-lead@example.com
+    accepted_on: 2000-01-01
+    expires_on: 2000-07-01
+    band_at_acceptance: P2
+  - id: W-003
+    fingerprint: "a05|src/wide.py|wide_handler|raw-sql-string-concat"
+    reason: Someone meant to come back to this.
+    accepted_by: security-lead@example.com
+    accepted_on: 2026-08-19

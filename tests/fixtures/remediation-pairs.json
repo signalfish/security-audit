@@ -1,0 +1,24 @@
+{
+  "_note": "Measured against findings_to_outputs.remediation_similarity at skill 2.4.0. The baseline is the real 2026-08-19 remediation the rule exists to protect; the scores are recorded so a change to the scorer shows up as a diff here, not as a silent shift in what counts as a substituted fix.",
+  "baseline": "revoke the blanket column grant on public.articles, then re-grant only the columns the public site renders",
+  "same_instrument": {
+    "_scores_when_recorded": {"reword": 0.818, "shorter": 0.947, "elaborated": 0.769},
+    "reword": "Revoke the table-wide column grant on public.articles and then re-grant only those columns that the public site actually renders.",
+    "shorter": "Revoke the blanket column grant on public.articles and re-grant the columns the public site renders.",
+    "elaborated": "Revoke the blanket column grant on public.articles, then re-grant only the columns the public site renders, enumerating them one by one in the migration so the set is reviewable."
+  },
+  "different_instrument": {
+    "_scores_when_recorded": {"rls_policy": 0.240, "select_list": 0.261, "table_split": 0.211, "synonym_rewrite": 0.435},
+    "rls_policy": "Add a row-level security policy on public.articles so the anon role cannot select the internal notes column.",
+    "select_list": "Change the application-side select list so the public site never asks for the internal notes column.",
+    "table_split": "Move the internal notes into a separate table that the public role has no grant on.",
+    "synonym_rewrite": "withdraw the table-wide grant on public.articles, then issue a narrow grant covering only the fields the site displays"
+  },
+  "threshold_edges": {
+    "_note": "Nonsense tokens, chosen so the Dice coefficient is exact and unaffected by stemming or the stopword list. 3 shared of 5+5 is 0.60 exactly; 4 shared of 7+7 is 0.5714, the nearest step below.",
+    "at_threshold": ["alpha beta gamma delta epsilon", "alpha beta gamma zeta eta"],
+    "at_threshold_score": 0.6,
+    "below_threshold": ["alpha beta gamma delta epsilon zeta eta", "alpha beta gamma delta theta iota kappa"],
+    "below_threshold_score": 0.5714285714285714
+  }
+}

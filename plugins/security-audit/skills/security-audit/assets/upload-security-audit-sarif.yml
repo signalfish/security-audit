@@ -1,0 +1,57 @@
+# Upload security review findings to GitHub code scanning.
+#
+# Copy to .github/workflows/ in the target repository.
+#
+# Findings appear on the repository Security tab and annotate pull requests inline
+# at the exact line. Requires a public repository, or GitHub Code Security enabled
+# on a private one -- otherwise the upload is rejected.
+#
+# This workflow does NOT run the review. It uploads the SARIF produced by a review
+# you have already run and committed under security-audit/<date>/.
+
+name: Upload security review SARIF
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'security-audit/**/findings.sarif'
+  workflow_dispatch:
+    inputs:
+      run_date:
+        description: 'Review folder to upload (YYYY-MM-DD). Blank = most recent.'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Locate SARIF
+        id: find
+        run: |
+          set -euo pipefail
+          if [ -n "${{ inputs.run_date }}" ]; then
+            f="security-audit/${{ inputs.run_date }}/findings.sarif"
+          else
+            f=$(ls -1d security-audit/[0-9][0-9][0-9][0-9]-*/findings.sarif 2>/dev/null \
+                | sort | tail -1)
+          fi
+          if [ -z "${f:-}" ] || [ ! -f "$f" ]; then
+            echo "No findings.sarif found under security-audit/" >&2
+            exit 1
+          fi
+          echo "sarif=$f" >> "$GITHUB_OUTPUT"
+          echo "Uploading $f"
+
+      - name: Upload to code scanning
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ steps.find.outputs.sarif }}
+          category: claude-security-audit
